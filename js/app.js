@@ -13,8 +13,8 @@ const LB_API = 'https://api.listenbrainz.org/1';
 const LFM_PLACEHOLDER = '2a96cbd8b46e442fc41c2b86b821562f';
 
 const CACHE_KEYS = {
-  nowPlaying: 'nyanix_lb_np_v5',
-  stats: 'nyanix_lb_stats_v7',
+  nowPlaying: 'nyanix_lb_np_v6',
+  stats: 'nyanix_lb_stats_v8',
   avatars: 'nyanix_artist_avatars_v2',
   covers: 'nyanix_lfm_covers_v4'
 };
@@ -89,6 +89,14 @@ async function fetchJson(url, timeoutMs = 10000) {
 
 function isValidLfmImage(url) {
   return Boolean(url && typeof url === 'string' && !url.includes(LFM_PLACEHOLDER));
+}
+
+function lastFmTrackUrl(artist, track) {
+  const a = (artist || '').trim();
+  const t = (track || '').trim();
+  if (!a || !t) return `https://www.last.fm/user/${encodeURIComponent(LASTFM_CONFIG.username)}`;
+  const enc = (s) => encodeURIComponent(s).replace(/%20/g, '+');
+  return `https://www.last.fm/music/${enc(a)}/_/${enc(t)}`;
 }
 
 function caaCoverUrl(mbid) {
@@ -278,9 +286,7 @@ async function fetchNowPlaying({ force = false } = {}) {
       title: artist && track ? `${artist} — ${track}` : npTitle.textContent,
       sub: release || 'ListenBrainz',
       status: statusText,
-      href: recordingMbid
-        ? `https://listenbrainz.org/track/${encodeURIComponent(recordingMbid)}/`
-        : `https://listenbrainz.org/user/${user}/`,
+      href: lastFmTrackUrl(artist, track),
       coverUrl: initialCover,
       ts: Date.now()
     };
@@ -543,9 +549,7 @@ async function fetchMusicStats({ force = false } = {}) {
         ? {
             title: topRec.track_name || 'Vivarium',
             artist: topRec.artist_name || 'Ado',
-            href: topRec.recording_mbid
-              ? `https://listenbrainz.org/track/${encodeURIComponent(topRec.recording_mbid)}/`
-              : `https://listenbrainz.org/user/${user}/`,
+            href: lastFmTrackUrl(topRec.artist_name, topRec.track_name),
             coverUrl: caaCoverUrl(topRec.caa_release_mbid || topRec.release_mbid || '')
           }
         : null,
