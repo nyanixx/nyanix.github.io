@@ -574,9 +574,15 @@ const nav = document.getElementById('nav');
 const navItems = Array.from(document.querySelectorAll('.nav-item'));
 const panels = Array.from(document.querySelectorAll('.tab-panel'));
 
+let tabSwitchTimer = null;
+
 navItems.forEach((btn) => {
   btn.addEventListener('click', () => {
     const target = btn.dataset.target;
+    const currentPanel = panels.find((p) => !p.hidden);
+    const nextPanel = panels.find((p) => p.dataset.tab === target);
+    if (!nextPanel || currentPanel === nextPanel) return;
+
     navItems.forEach((item) => {
       const active = item === btn;
       item.classList.toggle('is-active', active);
@@ -584,11 +590,30 @@ navItems.forEach((btn) => {
       else item.removeAttribute('aria-current');
     });
 
-    panels.forEach((panel) => {
-      const match = panel.dataset.tab === target;
-      panel.hidden = !match;
-      panel.classList.toggle('is-active', match);
-    });
+    if (tabSwitchTimer) {
+      clearTimeout(tabSwitchTimer);
+      tabSwitchTimer = null;
+    }
+
+    const showNext = () => {
+      panels.forEach((panel) => {
+        panel.classList.remove('is-leaving', 'is-active');
+        panel.hidden = panel !== nextPanel;
+      });
+      void nextPanel.offsetWidth;
+      nextPanel.classList.add('is-active');
+    };
+
+    if (currentPanel) {
+      currentPanel.classList.remove('is-active');
+      currentPanel.classList.add('is-leaving');
+      tabSwitchTimer = setTimeout(() => {
+        tabSwitchTimer = null;
+        showNext();
+      }, 110);
+    } else {
+      showNext();
+    }
   });
 });
 
