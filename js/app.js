@@ -1,7 +1,7 @@
 const LISTENBRAINZ_CONFIG = {
   username: 'nyanix',
-  pollIntervalMs: 5000,
-  statsPollIntervalMs: 60000
+  pollIntervalMs: 15000,
+  statsPollIntervalMs: 300000
 };
 
 const LASTFM_CONFIG = {
@@ -11,12 +11,20 @@ const LASTFM_CONFIG = {
 
 const LB_API = 'https://api.listenbrainz.org/1';
 const LFM_PLACEHOLDER = '2a96cbd8b46e442fc41c2b86b821562f';
+
 const CACHE_KEYS = {
-  nowPlaying: 'nyanix_lb_np_v4',
-  stats: 'nyanix_lb_stats_v5',
-  avatars: 'nyanix_artist_avatars_v1',
-  artistMbids: 'nyanix_artist_mbids_v1',
-  covers: 'nyanix_lfm_covers_v3'
+  nowPlaying: 'nyanix_lb_np_v5',
+  stats: 'nyanix_lb_stats_v7',
+  avatars: 'nyanix_artist_avatars_v2',
+  covers: 'nyanix_lfm_covers_v4'
+};
+
+const TTL = {
+  nowPlaying: 12000,          // 12 сек — защита от спама при частых F5
+  stats: 5 * 60 * 1000,       // 5 мин
+  avatars: 7 * 24 * 3600000,  // 7 дней
+  coverFound: 7 * 24 * 3600000,
+  coverMiss: 30 * 60 * 1000   // 30 мин для треков без обложки
 };
 
 const npCoverLink = document.getElementById('np-cover-link');
@@ -35,6 +43,8 @@ const favTrackArtist = document.getElementById('fav-track-artist');
 
 let lastTrackKey = '';
 let isFetchingNowPlaying = false;
+let isFetchingStats = false;
+let lbBackoffUntil = 0;
 
 function readCache(key) {
   try {
@@ -54,30 +64,24 @@ function writeCache(key, value) {
 }
 
 async function fetchJson(url, timeoutMs = 10000) {
+  const isLb = url.startsWith(LB_API);
+  if (isLb && Date.now() < lbBackoffUntil) return null;
+
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    if (res.status === 429) {
+      const resetSec = Number(res.headers.get('X-RateLimit-Reset-In') || res.headers.get('Retry-After')) || 30;
+      if (isLb) lbBackoffUntil = Date.now() + Math.min(Math.max(resetSec, 10), 120) * 1000;
+      return null;
+    }
     if (!res.ok || res.status === 204) return null;
     const text = await res.text();
     if (!text) return null;
     return JSON.parse(text);
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function fetchText(url, timeoutMs = 8000) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
-    if (!res.ok) return '';
-    return await res.text();
-  } catch {
-    return '';
   } finally {
     clearTimeout(timer);
   }
@@ -101,9 +105,6 @@ function normalizeStr(s) {
   return (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
-// =========================================================
-// Cover Fetcher (Last.fm API -> MusicBrainz/CAA -> iTunes/Deezer со строгой проверкой)
-// =========================================================
 function cleanQuery(str) {
   return (str || '')
     .replace(/~[^~]*~/g, ' ')
@@ -124,7 +125,10 @@ function tokensMatch(a, b) {
   return wordsA.some((w) => wordsB.includes(w));
 }
 
-async function fetchLastFmCover(artist, track, { album = '', allowRecent = false } = {}) {
+// =========================================================
+// Cover Fetcher (с жёстким кэшированием и защитой от спама)
+// =========================================================
+async function fetchTrackCover(artist, track, { album = '', allowRecent = false } = {}) {
   const cleanArtist = (artist || '').trim();
   const cleanTrack = (track || '').trim();
   const cleanAlbum = (album || '').trim();
@@ -132,18 +136,22 @@ async function fetchLastFmCover(artist, track, { album = '', allowRecent = false
 
   const cacheKey = `${cleanArtist.toLowerCase()}:::${cleanTrack.toLowerCase()}:::${cleanAlbum.toLowerCase()}`;
   const coverCache = readCache(CACHE_KEYS.covers) || {};
-  if (isValidLfmImage(coverCache[cacheKey])) {
-    return coverCache[cacheKey];
+  const cached = coverCache[cacheKey];
+
+  if (cached && typeof cached === 'object') {
+    const age = Date.now() - (cached.ts || 0);
+    if (cached.url && age < TTL.coverFound) return cached.url;
+    if (!cached.url && age < TTL.coverMiss) return '';
   }
 
   const saveAndReturn = (url) => {
-    if (!isValidLfmImage(url)) return '';
-    coverCache[cacheKey] = url;
+    const valid = isValidLfmImage(url) ? url : '';
+    coverCache[cacheKey] = { url: valid, ts: Date.now() };
     writeCache(CACHE_KEYS.covers, coverCache);
-    return url;
+    return valid;
   };
 
-  // 1. Официальный Last.fm API (работает напрямую с CORS, если вставлен apiKey)
+  // 1. Официальный Last.fm API (если указан apiKey)
   if (LASTFM_CONFIG.apiKey) {
     const params = new URLSearchParams({
       method: 'track.getInfo',
@@ -153,7 +161,7 @@ async function fetchLastFmCover(artist, track, { album = '', allowRecent = false
       autocorrect: '1',
       format: 'json'
     });
-    const data = await fetchJson(`https://ws.audioscrobbler.com/2.0/?${params.toString()}`, 6000);
+    const data = await fetchJson(`https://ws.audioscrobbler.com/2.0/?${params.toString()}`, 5000);
     const images = data?.track?.album?.image || [];
     const img = (images[images.length - 1]?.['#text'] || '').trim();
     if (isValidLfmImage(img)) return saveAndReturn(img);
@@ -173,32 +181,9 @@ async function fetchLastFmCover(artist, track, { album = '', allowRecent = false
     }
   }
 
-  // 3. MusicBrainz + Cover Art Archive (официальный API с CORS, без ключа)
+  // 3. iTunes JSONP со строгой проверкой совпадения
   const mbArtist = cleanQuery(cleanArtist);
   const mbTrack = cleanQuery(cleanTrack);
-  const mbQuery = cleanAlbum && cleanAlbum !== 'ListenBrainz'
-    ? `release:"${cleanQuery(cleanAlbum)}" AND artist:"${mbArtist}"`
-    : `recording:"${mbTrack}" AND artist:"${mbArtist}"`;
-  const mbEndpoint = cleanAlbum && cleanAlbum !== 'ListenBrainz' ? 'release' : 'recording';
-  const mbData = await fetchJson(
-    `https://musicbrainz.org/ws/2/${mbEndpoint}/?query=${encodeURIComponent(mbQuery)}&fmt=json&limit=3`,
-    5000
-  );
-  const mbReleaseId = mbEndpoint === 'release'
-    ? mbData?.releases?.[0]?.id
-    : mbData?.recordings?.[0]?.releases?.[0]?.id;
-  if (mbReleaseId) {
-    const caa = caaCoverUrl(mbReleaseId);
-    // Проверяем, что обложка реально существует в CAA
-    try {
-      const check = await fetch(caa, { method: 'HEAD' });
-      if (check.ok) return saveAndReturn(caa);
-    } catch {
-      // идём дальше
-    }
-  }
-
-  // 4. iTunes JSONP со строгой проверкой совпадения (чтобы не подставляло левые обложки)
   const q = encodeURIComponent(`${mbArtist} ${mbTrack}`.trim());
   const it = await fetchJsonp(`https://itunes.apple.com/search?term=${q}&entity=song&limit=5`);
   const itMatch = (it?.results || []).find(
@@ -208,7 +193,7 @@ async function fetchLastFmCover(artist, track, { album = '', allowRecent = false
     return saveAndReturn(itMatch.artworkUrl100.replace('100x100', '300x300'));
   }
 
-  // 5. Deezer JSONP со строгой проверкой совпадения
+  // 4. Deezer JSONP со строгой проверкой совпадения
   const dz = await fetchJsonp(`https://api.deezer.com/search/track?q=${q}&limit=5&output=jsonp`);
   const dzMatch = (dz?.data || []).find(
     (r) => tokensMatch(r.artist?.name, cleanArtist) || tokensMatch(r.title, cleanTrack)
@@ -216,7 +201,7 @@ async function fetchLastFmCover(artist, track, { album = '', allowRecent = false
   const dzCover = dzMatch?.album?.cover_medium || dzMatch?.album?.cover_big || dzMatch?.album?.cover;
   if (dzCover) return saveAndReturn(dzCover);
 
-  return '';
+  return saveAndReturn('');
 }
 
 function setImgWithFallback(imgEl, url, fallback) {
@@ -234,7 +219,7 @@ function setImgWithFallback(imgEl, url, fallback) {
 }
 
 // =========================================================
-// Now Playing (живое обновление без перезагрузки страницы)
+// Now Playing (живое обновление без спама)
 // =========================================================
 function applyNowPlaying(data) {
   if (!data) return;
@@ -245,25 +230,29 @@ function applyNowPlaying(data) {
   setImgWithFallback(npCover, data.coverUrl, 'assets/cover.png');
 }
 
-async function fetchNowPlaying() {
-  if (isFetchingNowPlaying) return;
-  isFetchingNowPlaying = true;
+async function fetchNowPlaying({ force = false } = {}) {
+  if (isFetchingNowPlaying || document.hidden) return;
 
+  const cachedNp = readCache(CACHE_KEYS.nowPlaying);
+  if (!force && cachedNp && Date.now() - (cachedNp.ts || 0) < TTL.nowPlaying) {
+    return;
+  }
+
+  isFetchingNowPlaying = true;
   try {
     const user = encodeURIComponent(LISTENBRAINZ_CONFIG.username);
-    const [npData, recentData] = await Promise.all([
-      fetchJson(`${LB_API}/user/${user}/playing-now`),
-      fetchJson(`${LB_API}/user/${user}/listens?count=1`)
-    ]);
-
     let listen = null;
     let isPlaying = false;
 
+    const npData = await fetchJson(`${LB_API}/user/${user}/playing-now`);
     if (npData?.payload?.playing_now && npData.payload.listens?.length) {
       listen = npData.payload.listens[0];
       isPlaying = true;
-    } else if (recentData?.payload?.listens?.length) {
-      listen = recentData.payload.listens[0];
+    } else {
+      const recentData = await fetchJson(`${LB_API}/user/${user}/listens?count=1`);
+      if (recentData?.payload?.listens?.length) {
+        listen = recentData.payload.listens[0];
+      }
     }
 
     if (!listen?.track_metadata) return;
@@ -278,9 +267,8 @@ async function fetchNowPlaying() {
     const releaseMbid = mbidMap.caa_release_mbid || mbidMap.release_mbid || add.release_mbid || '';
     const recordingMbid = mbidMap.recording_mbid || add.recording_mbid || '';
     const statusText = isPlaying ? 'NOW PLAYING' : 'LAST PLAYED';
-    const trackKey = `${artist}:::${track}:::${statusText}`;
+    const trackKey = `${artist}:::${track}`;
 
-    const cachedNp = readCache(CACHE_KEYS.nowPlaying);
     const sameTrackAsCache = cachedNp && cachedNp.title === `${artist} — ${track}`;
     const initialCover = sameTrackAsCache && cachedNp.coverUrl
       ? cachedNp.coverUrl
@@ -293,19 +281,21 @@ async function fetchNowPlaying() {
       href: recordingMbid
         ? `https://listenbrainz.org/track/${encodeURIComponent(recordingMbid)}/`
         : `https://listenbrainz.org/user/${user}/`,
-      coverUrl: initialCover
+      coverUrl: initialCover,
+      ts: Date.now()
     };
 
     applyNowPlaying(payload);
     writeCache(CACHE_KEYS.nowPlaying, payload);
 
-    // Если трек сменился или обложка ещё не с Last.fm — подтягиваем с Last.fm
-    if (trackKey !== lastTrackKey || !payload.coverUrl.includes('lastfm.freetls.fastly.net')) {
+    // Ищем обложку ТОЛЬКО если трек сменился или обложка ещё дефолтная
+    if (trackKey !== lastTrackKey || initialCover === 'assets/cover.png') {
       lastTrackKey = trackKey;
-      const lfmCover = await fetchLastFmCover(artist, track, { album: release, allowRecent: true });
-      if (lfmCover && lastTrackKey === trackKey) {
-        payload.coverUrl = lfmCover;
-        setImgWithFallback(npCover, lfmCover, 'assets/cover.png');
+      const foundCover = await fetchTrackCover(artist, track, { album: release, allowRecent: true });
+      if (foundCover && lastTrackKey === trackKey) {
+        payload.coverUrl = foundCover;
+        payload.ts = Date.now();
+        setImgWithFallback(npCover, foundCover, 'assets/cover.png');
         writeCache(CACHE_KEYS.nowPlaying, payload);
       }
     }
@@ -315,7 +305,7 @@ async function fetchNowPlaying() {
 }
 
 // =========================================================
-// Fixed Artists (мгновенный рендер + кэш аватарок)
+// Fixed Artists (кэш на 7 дней — 0 лишних запросов при F5)
 // =========================================================
 function fetchJsonp(url, timeoutMs = 4000) {
   return new Promise((resolve) => {
@@ -398,7 +388,10 @@ function renderFixedArtists() {
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
 
-    const initialAvatar = artist.avatar || cachedAvatars[artist.name] || 'assets/artist-fallback.png';
+    const entry = cachedAvatars[artist.name];
+    const isFresh = entry && entry.url && Date.now() - (entry.ts || 0) < TTL.avatars;
+    const initialAvatar = artist.avatar || (isFresh ? entry.url : 'assets/artist-fallback.png');
+
     a.innerHTML = `
       <span class="wavy-thumb">
         <img src="${initialAvatar}" alt="" class="wavy-thumb__img" decoding="async">
@@ -415,11 +408,12 @@ function renderFixedArtists() {
     a.querySelector('.artist-item__sub').textContent = `#${idx + 1} · ${artist.genre}`;
     frag.appendChild(a);
 
-    if (!artist.avatar) {
+    // Запрашиваем аватарку только если её нет в свежем кэше
+    if (!artist.avatar && !isFresh) {
       fetchArtistAvatar(artist.name).then((url) => {
         if (url) {
           setImgWithFallback(imgEl, url, 'assets/artist-fallback.png');
-          cachedAvatars[artist.name] = url;
+          cachedAvatars[artist.name] = { url, ts: Date.now() };
           writeCache(CACHE_KEYS.avatars, cachedAvatars);
         }
       });
@@ -431,11 +425,11 @@ function renderFixedArtists() {
 }
 
 // =========================================================
-// Music Tab Stats (ListenBrainz + обложка Favorite Track с Last.fm)
+// Music Tab Stats (кэш 5 минут — не дёргает API при частых F5)
 // =========================================================
 function applyMusicStats(stats) {
   if (!stats) return;
-  if (stats.totalMinutes > 0) {
+  if (typeof stats.totalMinutes === 'number' && stats.totalMinutes >= 0) {
     if (musicMinutesEl) musicMinutesEl.textContent = stats.totalMinutes.toLocaleString('en-US');
     if (musicHoursEl) musicHoursEl.textContent = `≈ ${stats.totalHours} hours total`;
   }
@@ -447,102 +441,151 @@ function applyMusicStats(stats) {
   }
 }
 
-async function fetchMusicStats() {
-  const user = encodeURIComponent(LISTENBRAINZ_CONFIG.username);
+async function fetchWeekListens(user, weekAgoSec) {
+  const all = [];
+  let maxTs = null;
 
-  const [actWeek, favAll, recentData] = await Promise.all([
-    fetchJson(`${LB_API}/stats/user/${user}/listening-activity?range=week`),
-    fetchJson(`${LB_API}/stats/user/${user}/recordings?count=1&range=all_time`),
-    fetchJson(`${LB_API}/user/${user}/listens?count=100`)
-  ]);
+  // Берём до 3 страниц по 1000 треков за последние 7 дней (покрывает 24/7 прослушивание)
+  for (let page = 0; page < 3; page++) {
+    const url = maxTs
+      ? `${LB_API}/user/${user}/listens?count=1000&max_ts=${maxTs}`
+      : `${LB_API}/user/${user}/listens?count=1000&min_ts=${weekAgoSec}`;
+    const data = await fetchJson(url);
+    const batch = data?.payload?.listens || [];
+    if (!batch.length) break;
 
-  const sumBuckets = (d) =>
-    (d?.payload?.listening_activity || []).reduce((acc, b) => acc + (Number(b.listen_count) || 0), 0);
-
-  const listens = recentData?.payload?.listens || [];
-  let totalMinutes = 0;
-
-  const weekListensFromStats = sumBuckets(actWeek);
-  if (weekListensFromStats > 0) {
-    totalMinutes = Math.round(weekListensFromStats * 3.5);
-  } else if (listens.length) {
-    const weekAgoSec = Math.floor(Date.now() / 1000) - 7 * 86400;
-    let totalSec = 0;
-    for (const item of listens) {
+    let reachedOlder = false;
+    for (const item of batch) {
       if ((item.listened_at || 0) >= weekAgoSec) {
-        const durMs = item?.track_metadata?.additional_info?.duration_ms;
-        const durSec = item?.track_metadata?.additional_info?.duration;
-        totalSec += durMs ? durMs / 1000 : (durSec || 210);
+        all.push(item);
+      } else {
+        reachedOlder = true;
       }
     }
-    totalMinutes = Math.round(totalSec / 60);
+
+    if (batch.length < 1000 || reachedOlder) break;
+    const oldest = batch[batch.length - 1]?.listened_at;
+    if (!oldest || oldest <= weekAgoSec) break;
+    maxTs = oldest;
   }
 
-  let topRec = favAll?.payload?.recordings?.[0] || null;
+  return all;
+}
 
-  if (!topRec && listens.length) {
-    const trackMap = new Map();
+async function fetchMusicStats({ force = false } = {}) {
+  if (isFetchingStats || document.hidden) return;
+
+  const cachedStats = readCache(CACHE_KEYS.stats);
+  if (!force && cachedStats && Date.now() - (cachedStats.ts || 0) < TTL.stats) {
+    return;
+  }
+
+  isFetchingStats = true;
+  try {
+    const user = encodeURIComponent(LISTENBRAINZ_CONFIG.username);
+    const weekAgoSec = Math.floor(Date.now() / 1000) - 7 * 86400;
+
+    const [weekListens, favAll] = await Promise.all([
+      fetchWeekListens(user, weekAgoSec),
+      fetchJson(`${LB_API}/stats/user/${user}/recordings?count=1&range=all_time`)
+    ]);
+
+    if (!weekListens.length && !favAll) return;
+
+    const listens = weekListens;
+    let knownSec = 0;
+    let knownCount = 0;
+    let missingCount = 0;
+
     for (const item of listens) {
-      const meta = item?.track_metadata;
-      if (!meta?.track_name) continue;
-      const key = `${meta.artist_name || ''}:::${meta.track_name}`;
-      const mbidMap = meta.mbid_mapping || {};
-      const entry = trackMap.get(key) || {
-        track_name: meta.track_name,
-        artist_name: meta.artist_name || '',
-        recording_mbid: mbidMap.recording_mbid || '',
-        caa_release_mbid: mbidMap.caa_release_mbid || mbidMap.release_mbid || '',
-        listen_count: 0
-      };
-      entry.listen_count += 1;
-      trackMap.set(key, entry);
+      const info = item?.track_metadata?.additional_info || {};
+      const durMs = Number(info.duration_ms);
+      const durSec = Number(info.duration);
+      const sec = durMs > 0 ? durMs / 1000 : (durSec > 0 ? durSec : 0);
+      if (sec > 0 && sec < 3600) {
+        knownSec += sec;
+        knownCount += 1;
+      } else {
+        missingCount += 1;
+      }
     }
-    topRec = Array.from(trackMap.values()).sort((a, b) => b.listen_count - a.listen_count)[0] || null;
-  }
-  const statsPayload = {
-    totalMinutes,
-    totalHours: (totalMinutes / 60).toFixed(1),
-    fav: topRec
-      ? {
-          title: topRec.track_name || 'Vivarium',
-          artist: topRec.artist_name || 'Ado',
-          href: topRec.recording_mbid
-            ? `https://listenbrainz.org/track/${encodeURIComponent(topRec.recording_mbid)}/`
-            : `https://listenbrainz.org/user/${user}/`,
-          coverUrl: caaCoverUrl(topRec.caa_release_mbid || topRec.release_mbid || '')
-        }
-      : null
-  };
 
-  applyMusicStats(statsPayload);
-  writeCache(CACHE_KEYS.stats, statsPayload);
+    const avgSec = knownCount > 0 ? knownSec / knownCount : 210;
+    const totalSec = knownSec + missingCount * avgSec;
+    const totalMinutes = Math.round(totalSec / 60);
 
-  if (statsPayload.fav) {
-    const lfmCover = await fetchLastFmCover(statsPayload.fav.artist, statsPayload.fav.title);
-    if (lfmCover) {
-      statsPayload.fav.coverUrl = lfmCover;
-      setImgWithFallback(favTrackCover, lfmCover, 'assets/fav-fallback.png');
-      writeCache(CACHE_KEYS.stats, statsPayload);
+    let topRec = favAll?.payload?.recordings?.[0] || null;
+
+    if (!topRec && listens.length) {
+      const trackMap = new Map();
+      for (const item of listens) {
+        const meta = item?.track_metadata;
+        if (!meta?.track_name) continue;
+        const key = `${meta.artist_name || ''}:::${meta.track_name}`;
+        const mbidMap = meta.mbid_mapping || {};
+        const entry = trackMap.get(key) || {
+          track_name: meta.track_name,
+          artist_name: meta.artist_name || '',
+          recording_mbid: mbidMap.recording_mbid || '',
+          caa_release_mbid: mbidMap.caa_release_mbid || mbidMap.release_mbid || '',
+          listen_count: 0
+        };
+        entry.listen_count += 1;
+        trackMap.set(key, entry);
+      }
+      topRec = Array.from(trackMap.values()).sort((a, b) => b.listen_count - a.listen_count)[0] || null;
     }
+
+    const statsPayload = {
+      totalMinutes,
+      totalHours: (totalMinutes / 60).toFixed(1),
+      fav: topRec
+        ? {
+            title: topRec.track_name || 'Vivarium',
+            artist: topRec.artist_name || 'Ado',
+            href: topRec.recording_mbid
+              ? `https://listenbrainz.org/track/${encodeURIComponent(topRec.recording_mbid)}/`
+              : `https://listenbrainz.org/user/${user}/`,
+            coverUrl: caaCoverUrl(topRec.caa_release_mbid || topRec.release_mbid || '')
+          }
+        : null,
+      ts: Date.now()
+    };
+
+    applyMusicStats(statsPayload);
+    writeCache(CACHE_KEYS.stats, statsPayload);
+
+    if (statsPayload.fav && !statsPayload.fav.coverUrl) {
+      const foundCover = await fetchTrackCover(statsPayload.fav.artist, statsPayload.fav.title);
+      if (foundCover) {
+        statsPayload.fav.coverUrl = foundCover;
+        setImgWithFallback(favTrackCover, foundCover, 'assets/fav-fallback.png');
+        writeCache(CACHE_KEYS.stats, statsPayload);
+      }
+    }
+  } finally {
+    isFetchingStats = false;
   }
 }
 
-// Мгновенно поднимаем кэш до ответа сети
-applyNowPlaying(readCache(CACHE_KEYS.nowPlaying));
+// 1. Мгновенно поднимаем кэш до сети
+const initialNp = readCache(CACHE_KEYS.nowPlaying);
+if (initialNp) {
+  applyNowPlaying(initialNp);
+  lastTrackKey = initialNp.title || '';
+}
 applyMusicStats(readCache(CACHE_KEYS.stats));
 renderFixedArtists();
 
-// Живое обновление без перезагрузки страницы
+// 2. Обновляем только то, у чего истёк TTL
 fetchNowPlaying();
 fetchMusicStats();
-setInterval(fetchNowPlaying, LISTENBRAINZ_CONFIG.pollIntervalMs);
-setInterval(fetchMusicStats, LISTENBRAINZ_CONFIG.statsPollIntervalMs);
+
+setInterval(() => fetchNowPlaying({ force: true }), LISTENBRAINZ_CONFIG.pollIntervalMs);
+setInterval(() => fetchMusicStats({ force: true }), LISTENBRAINZ_CONFIG.statsPollIntervalMs);
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) fetchNowPlaying();
-});
-window.addEventListener('focus', () => {
-  fetchNowPlaying();
 });
 
 // =========================================================
