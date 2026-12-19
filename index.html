@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nyanix</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://api.listenbrainz.org" crossorigin>
+  <link rel="preconnect" href="https://coverartarchive.org" crossorigin>
+  <link rel="dns-prefetch" href="https://api.deezer.com">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Manrope:wght@700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="wavyClip" clipPathUnits="objectBoundingBox">
+        <path d="M 0.9948 0.4999 L 0.9878 0.5170 L 0.9803 0.5337 L 0.9722 0.5500 L 0.9653 0.5659 L 0.9594 0.5818 L 0.9563 0.5980 L 0.9558 0.6149 L 0.9580 0.6328 L 0.9594 0.6510 L 0.9602 0.6693 L 0.9602 0.6880 L 0.9581 0.7061 L 0.9552 0.7243 L 0.9486 0.7410 L 0.9415 0.7575 L 0.9323 0.7729 L 0.9213 0.7870 L 0.9098 0.8006 L 0.8965 0.8128 L 0.8829 0.8244 L 0.8666 0.8332 L 0.8501 0.8412 L 0.8323 0.8473 L 0.8167 0.8551 L 0.8030 0.8649 L 0.7912 0.8766 L 0.7809 0.8908 L 0.7700 0.9047 L 0.7595 0.9196 L 0.7481 0.9344 L 0.7353 0.9473 L 0.7220 0.9598 L 0.7072 0.9705 L 0.6922 0.9806 L 0.6761 0.9886 L 0.6591 0.9945 L 0.6415 0.9982 L 0.6234 0.9996 L 0.6054 0.9996 L 0.5872 0.9980 L 0.5691 0.9941 L 0.5510 0.9887 L 0.5336 0.9835 L 0.5167 0.9810 L 0.5000 0.9796 L 0.4833 0.9810 L 0.4664 0.9835 L 0.4490 0.9887 L 0.4309 0.9941 L 0.4128 0.9980 L 0.3946 0.9996 L 0.3766 0.9996 L 0.3585 0.9982 L 0.3409 0.9945 L 0.3239 0.9886 L 0.3078 0.9806 L 0.2928 0.9705 L 0.2780 0.9598 L 0.2647 0.9473 L 0.2519 0.9344 L 0.2405 0.9196 L 0.2300 0.9047 L 0.2191 0.8908 L 0.2088 0.8766 L 0.1970 0.8649 L 0.1833 0.8551 L 0.1677 0.8473 L 0.1499 0.8412 L 0.1334 0.8332 L 0.1171 0.8244 L 0.1035 0.8128 L 0.0902 0.8006 L 0.0787 0.7870 L 0.0677 0.7729 L 0.0585 0.7575 L 0.0514 0.7410 L 0.0448 0.7243 L 0.0419 0.7061 L 0.0398 0.6880 L 0.0398 0.6693 L 0.0406 0.6510 L 0.0420 0.6328 L 0.0442 0.6149 L 0.0437 0.5980 L 0.0406 0.5818 L 0.0347 0.5659 L 0.0278 0.5500 L 0.0197 0.5337 L 0.0122 0.5170 L 0.0052 0.4999 L 0.0022 0.4824 L 0.0005 0.4646 L 0.0004 0.4468 L 0.0009 0.4290 L 0.0029 0.4115 L 0.0079 0.3944 L 0.0150 0.3780 L 0.0243 0.3624 L 0.0341 0.3472 L 0.0459 0.3333 L 0.0582 0.3199 L 0.0723 0.3078 L 0.0837 0.2950 L 0.0940 0.2820 L 0.1018 0.2678 L 0.1087 0.2529 L 0.1134 0.2364 L 0.1160 0.2179 L 0.1194 0.1994 L 0.1261 0.1830 L 0.1348 0.1678 L 0.1442 0.1527 L 0.1540 0.1380 L 0.1656 0.1248 L 0.1798 0.1146 L 0.1943 0.1049 L 0.2101 0.0971 L 0.2260 0.0899 L 0.2430 0.0848 L 0.2608 0.0818 L 0.2792 0.0811 L 0.2969 0.0796 L 0.3130 0.0757 L 0.3278 0.0694 L 0.3427 0.0636 L 0.3579 0.0583 L 0.3729 0.0519 L 0.3873 0.0428 L 0.4018 0.0325 L 0.4168 0.0227 L 0.4325 0.0134 L 0.4487 0.0063 L 0.4655 0.0014 L 0.4827 0.0005 L 0.5000 0.0002 L 0.5172 0.0022 L 0.5344 0.0031 L 0.5511 0.0080 L 0.5675 0.0134 L 0.5832 0.0227 L 0.5982 0.0325 L 0.6127 0.0428 L 0.6271 0.0519 L 0.6421 0.0583 L 0.6573 0.0636 L 0.6722 0.0694 L 0.6870 0.0757 L 0.7031 0.0796 L 0.7208 0.0811 L 0.7392 0.0818 L 0.7570 0.0848 L 0.7740 0.0899 L 0.7899 0.0971 L 0.8057 0.1049 L 0.8202 0.1146 L 0.8344 0.1248 L 0.8460 0.1380 L 0.8558 0.1527 L 0.8639 0.1689 L 0.8726 0.1841 L 0.8793 0.2005 L 0.8840 0.2179 L 0.8866 0.2364 L 0.8913 0.2529 L 0.8982 0.2678 L 0.9060 0.2820 L 0.9163 0.2950 L 0.9277 0.3078 L 0.9418 0.3199 L 0.9541 0.3333 L 0.9659 0.3472 L 0.9757 0.3624 L 0.9833 0.3783 L 0.9905 0.3947 L 0.9955 0.4118 L 0.9991 0.4290 L 0.9996 0.4468 L 0.9995 0.4646 L 0.9978 0.4824 Z"/>
+      </clipPath>
+    </defs>
+  </svg>
+
+  <div class="bg-shapes" aria-hidden="true">
+    <img src="assets/corner-shape.png" class="bg-shape bg-shape--tl" alt="">
+    <img src="assets/corner-shape.png" class="bg-shape bg-shape--br" alt="">
+  </div>
+
+  <div class="app">
+    <main class="stage">
+      <!-- INFO TAB -->
+      <section class="tab-panel is-active" id="tab-info" data-tab="info">
+        <div class="bento">
+          <article class="card card--now-playing" id="now-playing-card">
+            <a class="cover-wrap" id="np-cover-link" href="https://listenbrainz.org/user/nyanix/" target="_blank" rel="noopener noreferrer" aria-label="Открыть трек на ListenBrainz">
+              <img id="np-cover" src="assets/cover.png" alt="Album cover" class="cover-img" decoding="async" fetchpriority="high">
+            </a>
+
+            <div class="np-content">
+              <div class="np-pill" id="np-pill">
+                <span class="material-symbols-outlined np-pill__icon">graphic_eq</span>
+                <span id="np-status">NOW PLAYING</span>
+              </div>
+              <h1 class="np-title" id="np-title">Ado — Usseewa (うっせぇわ)</h1>
+              <p class="np-sub" id="np-sub">Kyogen · J-Pop / Rock</p>
+            </div>
+          </article>
+
+          <div class="bento-row">
+            <article class="card card--profile">
+              <div class="avatar-wrap">
+                <img src="assets/avatar.png" alt="nyanix" class="avatar-img" decoding="async" fetchpriority="high">
+              </div>
+
+              <div class="profile-info">
+                <h2 class="profile-name">nyanix</h2>
+
+                <div class="profile-badges">
+                  <span class="badge">
+                    <span class="material-symbols-outlined badge__icon">cake</span>
+                    15 y.o
+                  </span>
+                  <span class="badge">
+                    <span class="material-symbols-outlined badge__icon">location_on</span>
+                    Belarus
+                  </span>
+                </div>
+
+                <div class="profile-bio">
+                  <p>Некий Arch-user</p>
+                  <p>Фанат Ado с 2025</p>
+                  <p>Фанат JJBA с 2025</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="card card--links">
+              <h2 class="links-heading">
+                <span class="material-symbols-outlined links-heading__icon">link</span>
+                Links
+              </h2>
+
+              <div class="links-list">
+                <a class="link-btn" href="https://t.me/qtieqchan" target="_blank" rel="noopener noreferrer">
+                  <span class="link-btn__left">
+                    <span class="material-symbols-outlined link-btn__icon">send</span>
+                    <span>Telegram</span>
+                  </span>
+                  <span class="material-symbols-outlined link-btn__arrow">north_east</span>
+                </a>
+
+                <a class="link-btn" href="https://discord.com/users/407389283264233473" target="_blank" rel="noopener noreferrer">
+                  <span class="link-btn__left">
+                    <span class="material-symbols-outlined link-btn__icon">forum</span>
+                    <span>Discord</span>
+                  </span>
+                  <span class="material-symbols-outlined link-btn__arrow">north_east</span>
+                </a>
+
+                <a class="link-btn" href="https://steamcommunity.com/id/nyanixx/" target="_blank" rel="noopener noreferrer">
+                  <span class="link-btn__left">
+                    <span class="material-symbols-outlined link-btn__icon">stadia_controller</span>
+                    <span>Steam</span>
+                  </span>
+                  <span class="material-symbols-outlined link-btn__arrow">north_east</span>
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- MUSIC TAB -->
+      <section class="tab-panel" id="tab-music" data-tab="music" hidden>
+        <div class="bento">
+          <article class="card card--artists">
+            <h2 class="music-heading">
+              <span class="music-heading__icon-wrap">
+                <span class="material-symbols-outlined music-heading__icon">artist</span>
+              </span>
+              <span>Artists I listen to</span>
+            </h2>
+
+            <div class="artists-grid" id="top-artists-grid"></div>
+          </article>
+
+          <div class="bento-row">
+            <article class="card card--minutes">
+              <h2 class="music-heading">
+                <span class="music-heading__icon-wrap">
+                  <span class="material-symbols-outlined music-heading__icon">schedule</span>
+                </span>
+                <span>Minutes listened last week</span>
+              </h2>
+
+              <div class="minutes-stat">
+                <span class="minutes-stat__value" id="music-minutes">34,338</span>
+                <span class="minutes-stat__unit">Minutes</span>
+              </div>
+              <p class="minutes-stat__hours" id="music-hours">≈ 572.3 hours total</p>
+            </article>
+
+            <article class="card card--fav-track">
+              <h2 class="music-heading">
+                <span class="music-heading__icon-wrap">
+                  <span class="material-symbols-outlined music-heading__icon">favorite</span>
+                </span>
+                <span>Favorite track</span>
+              </h2>
+
+              <a class="fav-track-pill" id="fav-track-link" href="https://listenbrainz.org/user/nyanix/" target="_blank" rel="noopener noreferrer">
+                <span class="wavy-thumb wavy-thumb--lg">
+                  <img src="assets/fav-fallback.png" alt="Vivarium" class="wavy-thumb__img" id="fav-track-cover">
+                </span>
+                <span class="fav-track-pill__meta">
+                  <span class="fav-track-pill__title" id="fav-track-title">Vivarium</span>
+                  <span class="fav-track-pill__artist" id="fav-track-artist">Ado</span>
+                </span>
+              </a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- FANDOMS TAB (пустая заглушка) -->
+      <section class="tab-panel" id="tab-fandoms" data-tab="fandoms" hidden></section>
+    </main>
+
+    <footer class="dock">
+      <nav class="nav-pill" id="nav" aria-label="Разделы сайта">
+        <button class="nav-item is-active" type="button" data-target="info" aria-current="page">
+          <span class="nav-indicator" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">
+            <span class="material-symbols-outlined nav-ms-icon">account_circle</span>
+          </span>
+          <span class="nav-label">Info</span>
+        </button>
+
+        <button class="nav-item" type="button" data-target="music">
+          <span class="nav-indicator" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-note-svg nav-glyph nav-glyph--outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 17.5V5l7-1.5v3.2L12 8.2"/>
+              <circle cx="9.2" cy="17.5" r="2.8"/>
+            </svg>
+            <svg class="nav-note-svg nav-glyph nav-glyph--filled" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 17.5V5l7-1.5v3.2L12 8.2"/>
+              <circle cx="9.2" cy="17.5" r="2.8"/>
+            </svg>
+          </span>
+          <span class="nav-label">Music</span>
+        </button>
+
+        <button class="nav-item" type="button" data-target="fandoms">
+          <span class="nav-indicator" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">
+            <span class="material-symbols-outlined nav-ms-icon">stars</span>
+          </span>
+          <span class="nav-label">Fandoms</span>
+        </button>
+      </nav>
+    </footer>
+  </div>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>
