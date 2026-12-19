@@ -10,7 +10,7 @@
   --text-primary: #f2f3f8;
   --text-secondary: #b4b6c4;
 
-  --radius-xl: 32px;
+  --radius-xl: 55px;
   --radius-sm: 12px;
   --radius-pill: 999px;
 
@@ -40,6 +40,14 @@ body {
   overflow-x: hidden;
 }
 
+.material-symbols-outlined,
+svg,
+.nav-icon,
+.music-heading__icon-wrap {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .bg-shapes {
   position: fixed;
   top: 0;
@@ -61,14 +69,14 @@ body {
 }
 
 .bg-shape--tl {
-  top: -190px;
-  left: -190px;
+  top: -220px;
+  left: -220px;
   animation: bgSpinCw 42s linear infinite;
 }
 
 .bg-shape--br {
-  bottom: -190px;
-  right: -190px;
+  bottom: -220px;
+  right: -220px;
   animation: bgSpinCcw 48s linear infinite;
 }
 
@@ -294,16 +302,17 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px;
   height: 28px;
-  padding: 0 12px 0 9px;
-  border-radius: var(--radius-pill);
+  padding: 0 11px;
+  border-radius: 4px;
   background: var(--chip-bg);
   color: var(--text-primary);
   font-family: 'Geist', sans-serif;
@@ -313,8 +322,27 @@ body {
   white-space: nowrap;
 }
 
+.badge:first-child {
+  border-radius: 14px 4px 4px 14px;
+  padding: 0 11px 0 12px;
+}
+
+.badge:last-child {
+  border-radius: 4px 14px 14px 4px;
+  padding: 0 12px 0 10px;
+}
+
+.badge:only-child {
+  border-radius: var(--radius-pill);
+}
+
 .badge__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 15px;
+  line-height: 1;
+  transform: translateY(-0.5px);
 }
 
 .profile-bio {
@@ -322,11 +350,21 @@ body {
   flex-direction: column;
   gap: 4px;
   margin-top: 2px;
+  padding-left: 18px;
+  list-style: disc;
   font-family: 'Geist', sans-serif;
   font-weight: 400;
   font-size: 16px;
   line-height: 1.5;
   color: #dcdde8;
+}
+
+.profile-bio li {
+  padding-left: 2px;
+}
+
+.profile-bio li::marker {
+  color: var(--text-primary);
 }
 
 .links-heading {
@@ -616,24 +654,24 @@ body {
   position: absolute;
   z-index: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0) 100%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.12) 60%, rgba(255, 255, 255, 0) 100%);
   transform: scale(0);
   opacity: 0;
   will-change: transform, opacity;
-  animation: md3Ripple 720ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  animation: md3Ripple 920ms cubic-bezier(0.2, 0, 0, 1) forwards;
   pointer-events: none;
 }
 
 @keyframes md3Ripple {
   0% {
     transform: scale(0);
-    opacity: 0.95;
+    opacity: 0.9;
   }
   45% {
     opacity: 0.65;
   }
   100% {
-    transform: scale(2.6);
+    transform: scale(1.55);
     opacity: 0;
   }
 }
@@ -820,6 +858,16 @@ body {
   transition: background-color 200ms var(--md3-standard);
 }
 
+.artist-item {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.artist-item > :not(.md3-ripple),
+.fav-track-pill > :not(.md3-ripple) {
+  position: relative;
+  z-index: 1;
+}
+
 .artist-item:hover {
   background: #30323d;
 }
@@ -941,6 +989,10 @@ body {
   color: var(--text-primary);
   text-decoration: none;
   transition: background-color 200ms var(--md3-standard);
+}
+
+.fav-track-pill {
+  -webkit-tap-highlight-color: transparent;
 }
 
 .fav-track-pill:hover {
@@ -1337,7 +1389,7 @@ body {
   }
 
   .profile-badges {
-    gap: 6px;
+    gap: 4px;
   }
 
   .badge {
@@ -1535,12 +1587,12 @@ body {
   }
 
   .bg-shape--tl {
-    top: -120px;
-    left: -120px;
+    top: -135px;
+    left: -135px;
   }
 
   .bg-shape--br {
-    bottom: -120px;
-    right: -120px;
+    bottom: -135px;
+    right: -135px;
   }
 }
