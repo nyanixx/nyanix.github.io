@@ -462,7 +462,7 @@ svg,
 .nav-pill {
   position: relative;
   display: flex;
-  width: 330px;
+  width: 400px;
   max-width: calc(100vw - 24px);
   height: 81px;
   padding: 0 12px;
@@ -754,7 +754,7 @@ svg,
   }
 
   .nav-pill {
-    width: 318px;
+    width: 344px;
     height: 78px;
   }
 
@@ -1178,7 +1178,7 @@ svg,
 
   .nav-pill {
     height: 72px;
-    width: 312px;
+    width: 380px;
   }
 
   .nav-item {
@@ -1561,7 +1561,7 @@ svg,
   }
 
   .nav-pill {
-    width: 292px;
+    width: 340px;
     height: 68px;
   }
 

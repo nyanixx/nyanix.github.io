@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://coverartarchive.org" crossorigin>
   <link rel="dns-prefetch" href="https://api.deezer.com">
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Manrope:wght@700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -161,7 +161,9 @@
         </div>
       </section>
 
-      <section class="tab-panel" id="tab-fandoms" data-tab="fandoms" hidden></section>
+      <section class="tab-panel" id="tab-anime" data-tab="anime" hidden></section>
+
+      <section class="tab-panel" id="tab-games" data-tab="games" hidden></section>
     </main>
 
     <footer class="dock">
@@ -189,12 +191,20 @@
           <span class="nav-label">Music</span>
         </button>
 
-        <button class="nav-item" type="button" data-target="fandoms">
+        <button class="nav-item" type="button" data-target="anime">
           <span class="nav-indicator" aria-hidden="true"></span>
           <span class="nav-icon" aria-hidden="true">
-            <span class="material-symbols-outlined nav-ms-icon">stars</span>
+            <span class="material-symbols-outlined nav-ms-icon">tv</span>
           </span>
-          <span class="nav-label">Fandoms</span>
+          <span class="nav-label">Anime</span>
+        </button>
+
+        <button class="nav-item" type="button" data-target="games">
+          <span class="nav-indicator" aria-hidden="true"></span>
+          <span class="nav-icon" aria-hidden="true">
+            <span class="material-symbols-outlined nav-ms-icon">gamepad</span>
+          </span>
+          <span class="nav-label">Games</span>
         </button>
       </nav>
     </footer>
