@@ -20,11 +20,11 @@ const CACHE_KEYS = {
 };
 
 const TTL = {
-  nowPlaying: 12000,          // 12 сек — защита от спама при частых F5
-  stats: 5 * 60 * 1000,       // 5 мин
-  avatars: 7 * 24 * 3600000,  // 7 дней
+  nowPlaying: 12000,
+  stats: 5 * 60 * 1000,
+  avatars: 7 * 24 * 3600000,
   coverFound: 7 * 24 * 3600000,
-  coverMiss: 30 * 60 * 1000   // 30 мин для треков без обложки
+  coverMiss: 30 * 60 * 1000
 };
 
 const npCoverLink = document.getElementById('np-cover-link');
@@ -59,7 +59,6 @@ function writeCache(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // ignore storage quota errors
   }
 }
 
@@ -133,9 +132,6 @@ function tokensMatch(a, b) {
   return wordsA.some((w) => wordsB.includes(w));
 }
 
-// =========================================================
-// Cover Fetcher (с жёстким кэшированием и защитой от спама)
-// =========================================================
 async function fetchTrackCover(artist, track, { album = '', allowRecent = false } = {}) {
   const cleanArtist = (artist || '').trim();
   const cleanTrack = (track || '').trim();
@@ -159,7 +155,6 @@ async function fetchTrackCover(artist, track, { album = '', allowRecent = false 
     return valid;
   };
 
-  // 1. Официальный Last.fm API (если указан apiKey)
   if (LASTFM_CONFIG.apiKey) {
     const params = new URLSearchParams({
       method: 'track.getInfo',
@@ -175,7 +170,6 @@ async function fetchTrackCover(artist, track, { album = '', allowRecent = false 
     if (isValidLfmImage(img)) return saveAndReturn(img);
   }
 
-  // 2. Последний скробл Last.fm (без ключа)
   if (allowRecent && LASTFM_CONFIG.username) {
     const recent = await fetchJson(
       `https://lastfm-last-played.biancarosa.com.br/${encodeURIComponent(LASTFM_CONFIG.username)}/latest-song`,
@@ -189,7 +183,6 @@ async function fetchTrackCover(artist, track, { album = '', allowRecent = false 
     }
   }
 
-  // 3. iTunes JSONP со строгой проверкой совпадения
   const mbArtist = cleanQuery(cleanArtist);
   const mbTrack = cleanQuery(cleanTrack);
   const q = encodeURIComponent(`${mbArtist} ${mbTrack}`.trim());
@@ -201,7 +194,6 @@ async function fetchTrackCover(artist, track, { album = '', allowRecent = false 
     return saveAndReturn(itMatch.artworkUrl100.replace('100x100', '300x300'));
   }
 
-  // 4. Deezer JSONP со строгой проверкой совпадения
   const dz = await fetchJsonp(`https://api.deezer.com/search/track?q=${q}&limit=5&output=jsonp`);
   const dzMatch = (dz?.data || []).find(
     (r) => tokensMatch(r.artist?.name, cleanArtist) || tokensMatch(r.title, cleanTrack)
@@ -226,9 +218,6 @@ function setImgWithFallback(imgEl, url, fallback) {
   imgEl.src = url;
 }
 
-// =========================================================
-// Now Playing (живое обновление без спама)
-// =========================================================
 function applyNowPlaying(data) {
   if (!data) return;
   if (data.title) npTitle.textContent = data.title;
@@ -294,7 +283,6 @@ async function fetchNowPlaying({ force = false } = {}) {
     applyNowPlaying(payload);
     writeCache(CACHE_KEYS.nowPlaying, payload);
 
-    // Ищем обложку ТОЛЬКО если трек сменился или обложка ещё дефолтная
     if (trackKey !== lastTrackKey || initialCover === 'assets/cover.png') {
       lastTrackKey = trackKey;
       const foundCover = await fetchTrackCover(artist, track, { album: release, allowRecent: true });
@@ -310,9 +298,6 @@ async function fetchNowPlaying({ force = false } = {}) {
   }
 }
 
-// =========================================================
-// Fixed Artists (кэш на 7 дней — 0 лишних запросов при F5)
-// =========================================================
 function fetchJsonp(url, timeoutMs = 4000) {
   return new Promise((resolve) => {
     const cbName = `__lb_cb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -414,7 +399,6 @@ function renderFixedArtists() {
     a.querySelector('.artist-item__sub').textContent = `#${idx + 1} · ${artist.genre}`;
     frag.appendChild(a);
 
-    // Запрашиваем аватарку только если её нет в свежем кэше
     if (!artist.avatar && !isFresh) {
       fetchArtistAvatar(artist.name).then((url) => {
         if (url) {
@@ -430,9 +414,6 @@ function renderFixedArtists() {
   topArtistsGrid.appendChild(frag);
 }
 
-// =========================================================
-// Music Tab Stats (кэш 5 минут — не дёргает API при частых F5)
-// =========================================================
 function applyMusicStats(stats) {
   if (!stats) return;
   if (typeof stats.totalMinutes === 'number' && stats.totalMinutes >= 0) {
@@ -451,7 +432,6 @@ async function fetchWeekListens(user, weekAgoSec) {
   const all = [];
   let maxTs = null;
 
-  // Берём до 3 страниц по 1000 треков за последние 7 дней (покрывает 24/7 прослушивание)
   for (let page = 0; page < 3; page++) {
     const url = maxTs
       ? `${LB_API}/user/${user}/listens?count=1000&max_ts=${maxTs}`
@@ -572,7 +552,6 @@ async function fetchMusicStats({ force = false } = {}) {
   }
 }
 
-// 1. Мгновенно поднимаем кэш до сети
 const initialNp = readCache(CACHE_KEYS.nowPlaying);
 if (initialNp) {
   applyNowPlaying(initialNp);
@@ -581,7 +560,6 @@ if (initialNp) {
 applyMusicStats(readCache(CACHE_KEYS.stats));
 renderFixedArtists();
 
-// 2. Обновляем только то, у чего истёк TTL
 fetchNowPlaying();
 fetchMusicStats();
 
@@ -592,9 +570,6 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) fetchNowPlaying();
 });
 
-// =========================================================
-// Bottom Navigation + Press Ripple
-// =========================================================
 const nav = document.getElementById('nav');
 const navItems = Array.from(document.querySelectorAll('.nav-item'));
 const panels = Array.from(document.querySelectorAll('.tab-panel'));
@@ -646,7 +621,6 @@ nav.addEventListener('keydown', (event) => {
   if (item && nav.contains(item)) spawnNavRipple(item, event);
 });
 
-// MD3 Ripple for Links
 document.querySelectorAll('.link-btn').forEach((el) => {
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
